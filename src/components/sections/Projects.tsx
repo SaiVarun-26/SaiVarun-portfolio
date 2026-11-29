@@ -7,7 +7,13 @@ import {
   type ReactNode,
   type TouchEvent as ReactTouchEvent,
 } from "react";
-import { animate, motion, useMotionValue, type Variants } from "framer-motion";
+import {
+  animate,
+  motion,
+  useInView,
+  useMotionValue,
+  type Variants,
+} from "framer-motion";
 import {
   projects,
   projectsOutro,
@@ -58,16 +64,12 @@ function Arrow({ className }: { className?: string }) {
 function Chevron({ direction }: { direction: "prev" | "next" }) {
   return (
     <svg
-      width="16"
-      height="16"
+      width="20"
+      height="20"
       viewBox="0 0 16 16"
       fill="none"
       aria-hidden="true"
-      className={
-        direction === "prev"
-          ? "transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/nav:-translate-x-[2px] motion-reduce:transition-none motion-reduce:group-hover/nav:translate-x-0"
-          : "rotate-180 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/nav:translate-x-[2px] motion-reduce:transition-none motion-reduce:group-hover/nav:translate-x-0"
-      }
+      className={direction === "prev" ? undefined : "rotate-180"}
     >
       <path
         d="M10 3 5 8l5 5"
@@ -390,21 +392,52 @@ function NavButton({
   direction,
   onClick,
   disabled,
+  pulse = false,
 }: {
   direction: "prev" | "next";
   onClick: () => void;
   disabled: boolean;
+  /** Nudges the arrow a few times on first view, then never again. */
+  pulse?: boolean;
 }) {
+  const reduced = usePrefersReducedMotion();
+  const [hovered, setHovered] = useState(false);
+  const [pulseDone, setPulseDone] = useState(false);
+
+  const pulsing = pulse && !pulseDone && !reduced && direction === "next";
+  const arrowX = hovered ? (direction === "next" ? 4 : -4) : 0;
+
   return (
-    <button
+    <motion.button
       type="button"
       onClick={onClick}
       disabled={disabled}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      onFocus={() => setHovered(true)}
+      onBlur={() => setHovered(false)}
       aria-label={direction === "prev" ? "Previous project" : "Next project"}
-      className="group/nav inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/[0.14] text-white/70 outline-none transition-[color,background-color,border-color,transform,opacity] duration-300 ease-out hover:-translate-y-[1px] hover:border-white/35 hover:bg-white/[0.06] hover:text-white focus-visible:border-white/40 focus-visible:text-white disabled:pointer-events-none disabled:opacity-25 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+      aria-keyshortcuts={direction === "prev" ? "ArrowLeft" : "ArrowRight"}
+      whileHover={reduced || disabled ? undefined : { y: -3 }}
+      whileTap={reduced || disabled ? undefined : { y: 0, scale: 0.96 }}
+      transition={spring.micro}
+      className="group/nav inline-flex h-14 w-14 items-center justify-center rounded-full border border-white/[0.22] bg-white/[0.03] text-white/80 outline-none transition-[color,background-color,border-color,box-shadow] duration-300 ease-out hover:border-white/[0.55] hover:bg-white/[0.08] hover:text-white hover:shadow-[0_14px_34px_-18px_rgba(255,255,255,0.4)] focus-visible:border-white/60 focus-visible:text-white focus-visible:ring-2 focus-visible:ring-white/25 focus-visible:ring-offset-2 focus-visible:ring-offset-black disabled:pointer-events-none disabled:opacity-30 disabled:shadow-none motion-reduce:transition-none"
     >
-      <Chevron direction={direction} />
-    </button>
+      <motion.span
+        className="inline-flex"
+        animate={pulsing ? { x: [0, 4, 0] } : { x: arrowX }}
+        transition={
+          pulsing
+            ? { duration: 0.85, repeat: 2, repeatDelay: 0.45, ease: "easeInOut" }
+            : spring.micro
+        }
+        onAnimationComplete={() => {
+          if (pulsing) setPulseDone(true);
+        }}
+      >
+        <Chevron direction={direction} />
+      </motion.span>
+    </motion.button>
   );
 }
 
@@ -450,12 +483,35 @@ export const Projects = forwardRef<HTMLElement>((_, ref) => {
 
   const [index, setIndex] = useState(0);
   const [width, setWidth] = useState(0);
+  const [interacted, setInteracted] = useState(false);
+  const [hintVisible, setHintVisible] = useState(false);
+  const [hintDone, setHintDone] = useState(false);
 
   const viewportRef = useRef<HTMLDivElement>(null);
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const hintTimer = useRef<number | null>(null);
+  const hintShowTimer = useRef<number | null>(null);
   const dragX = useMotionValue(0);
   const touch = useRef<{ startX: number; startY: number; dx: number } | null>(
     null,
   );
+
+  // Drives keyboard navigation and the one-time onboarding hint.
+  const inView = useInView(sectionRef, { amount: 0.25 });
+
+  const dismissHint = useCallback(() => {
+    if (hintTimer.current !== null) {
+      window.clearTimeout(hintTimer.current);
+      hintTimer.current = null;
+    }
+    if (hintShowTimer.current !== null) {
+      window.clearTimeout(hintShowTimer.current);
+      hintShowTimer.current = null;
+    }
+    setHintVisible(false);
+    setHintDone(true);
+    setInteracted(true);
+  }, []);
 
   const select = useCallback(
     (next: number) => {
@@ -464,6 +520,66 @@ export const Projects = forwardRef<HTMLElement>((_, ref) => {
     },
     [dragX, total],
   );
+
+  /** Any deliberate navigation: hides the hint and stops the pulse. */
+  const goTo = useCallback(
+    (next: number) => {
+      dismissHint();
+      select(next);
+    },
+    [dismissHint, select],
+  );
+
+  // Hint: fade in shortly after the section first becomes visible, then
+  // disappear on its own after ~4 seconds.
+  useEffect(() => {
+    if (!inView || hintDone) return;
+
+    hintShowTimer.current = window.setTimeout(() => {
+      hintShowTimer.current = null;
+      setHintVisible(true);
+    }, 450);
+    hintTimer.current = window.setTimeout(() => {
+      hintTimer.current = null;
+      setHintVisible(false);
+      setHintDone(true);
+    }, 4450);
+
+    return () => {
+      if (hintShowTimer.current !== null) {
+        window.clearTimeout(hintShowTimer.current);
+        hintShowTimer.current = null;
+      }
+      if (hintTimer.current !== null) {
+        window.clearTimeout(hintTimer.current);
+        hintTimer.current = null;
+      }
+    };
+  }, [inView, hintDone]);
+
+  // Left / Right arrows move the carousel while it is on screen.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!inView) return;
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.isContentEditable ||
+          /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))
+      ) {
+        return;
+      }
+
+      event.preventDefault();
+      goTo(index + (event.key === "ArrowRight" ? 1 : -1));
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [goTo, index, inView]);
 
   useEffect(() => {
     const el = viewportRef.current;
@@ -494,6 +610,7 @@ export const Projects = forwardRef<HTMLElement>((_, ref) => {
     if (Math.abs(dx) < Math.abs(dy)) return;
 
     start.dx = dx;
+    if (Math.abs(dx) > 8) dismissHint();
     const atEdge = (index === 0 && dx > 0) || (index === total - 1 && dx < 0);
     dragX.set(atEdge ? dx * 0.25 : dx * 0.9);
   };
@@ -504,7 +621,7 @@ export const Projects = forwardRef<HTMLElement>((_, ref) => {
 
     const threshold = Math.min(110, Math.max(44, width * 0.12));
     if (start && Math.abs(start.dx) > threshold) {
-      select(index + (start.dx < 0 ? 1 : -1));
+      goTo(index + (start.dx < 0 ? 1 : -1));
     }
 
     animate(dragX, 0, reduced ? { duration: 0.2 } : spring.micro);
@@ -516,7 +633,11 @@ export const Projects = forwardRef<HTMLElement>((_, ref) => {
     <section
       id="projects"
       data-section="projects"
-      ref={ref}
+      ref={(node) => {
+        sectionRef.current = node;
+        if (typeof ref === "function") ref(node);
+        else if (ref) ref.current = node;
+      }}
       // Side gutters clear the fixed left navigation from md up.
       className="relative w-full px-6 pb-[clamp(120px,14vw,180px)] pt-[clamp(120px,14vw,180px)] sm:px-8 md:px-[clamp(136px,10vw,200px)] min-[1536px]:px-[clamp(168px,11vw,230px)]"
     >
@@ -569,9 +690,14 @@ export const Projects = forwardRef<HTMLElement>((_, ref) => {
             <div className="flex items-center gap-2" aria-hidden="true">
               <span className="relative block h-[2px] w-10 overflow-hidden rounded-full bg-white/[0.12]">
                 <motion.span
-                  className="absolute inset-y-0 left-0 block rounded-full bg-white/70"
+                  className="absolute inset-y-0 left-0 block rounded-full bg-white/75 shadow-[0_0_10px_rgba(255,255,255,0.22)]"
+                  initial={false}
                   animate={{ width: `${progress * 100}%` }}
-                  transition={reduced ? { duration: 0.2 } : spring.micro}
+                  transition={
+                    reduced
+                      ? { duration: 0.2 }
+                      : { type: "spring", stiffness: 80, damping: 24, mass: 0.9 }
+                  }
                 />
               </span>
             </div>
@@ -581,7 +707,7 @@ export const Projects = forwardRef<HTMLElement>((_, ref) => {
                 <button
                   key={project.number}
                   type="button"
-                  onClick={() => select(i)}
+                  onClick={() => goTo(i)}
                   aria-label={`Show project ${project.number}: ${project.title}`}
                   aria-current={i === index ? "true" : undefined}
                   className="group/dot flex h-6 items-center px-1 outline-none"
@@ -598,16 +724,17 @@ export const Projects = forwardRef<HTMLElement>((_, ref) => {
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-3">
             <NavButton
               direction="prev"
-              onClick={() => select(index - 1)}
+              onClick={() => goTo(index - 1)}
               disabled={index === 0}
             />
             <NavButton
               direction="next"
-              onClick={() => select(index + 1)}
+              onClick={() => goTo(index + 1)}
               disabled={index === total - 1}
+              pulse={inView && !interacted}
             />
           </div>
         </motion.div>
@@ -639,6 +766,28 @@ export const Projects = forwardRef<HTMLElement>((_, ref) => {
                 />
               ))}
             </motion.div>
+          </motion.div>
+        </div>
+
+        {/* One-time onboarding hint. Zero height, so it never shifts layout. */}
+        <div className="relative h-0" aria-hidden="true">
+          <motion.div
+            className="pointer-events-none absolute inset-x-0 top-5 flex justify-center"
+            initial={false}
+            animate={{
+              opacity: hintVisible ? 1 : 0,
+              y: reduced || hintVisible ? 0 : 6,
+            }}
+            transition={{
+              duration: reduced ? 0.2 : 0.6,
+              ease: [0.22, 1, 0.36, 1],
+            }}
+          >
+            <span className="inline-flex items-center gap-2.5 text-[11px] font-medium uppercase tracking-[0.28em] text-white/40">
+              <span aria-hidden="true">←</span>
+              Browse Projects
+              <span aria-hidden="true">→</span>
+            </span>
           </motion.div>
         </div>
 

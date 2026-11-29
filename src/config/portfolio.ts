@@ -295,3 +295,157 @@ export const footer = {
   tagline: "Building software that solves real problems.",
   status: "Open to internships & opportunities.",
 };
+
+/**
+ * Resume content — transcribed from resume/Resume_november.pdf (the single
+ * source of truth). Nothing here should drift from that document.
+ */
+export const resume = {
+  eyebrow: "Resume",
+  title: "Everything, on one page.",
+  intro:
+    "This is the version I send to teams: what I've worked on, what I build with, and where I'm studying. The full document is one click away.",
+  updated: "November 2026",
+  fileName: "K-Sai-Varun-Tej-Resume-November.pdf",
+  objective:
+    "I enjoy building software that solves everyday problems. Most of my learning has come from building projects from scratch, figuring things out along the way, and continuously improving what I build.",
+  contact: {
+    name: "K. Sai Varun Tej",
+    email: "Saivarun.ksvt@gmail.com",
+    phone: "+91 7395922915",
+    location: "SRM Institute of Science and Technology, Ramapuram, Chennai",
+    links: [
+      { label: "GitHub", value: "@SaiVarun-26", url: "https://github.com/SaiVarun-26" },
+      {
+        label: "LinkedIn",
+        value: "Sai Varun Tej",
+        url: "https://www.linkedin.com/in/sai-varun-tej/",
+      },
+    ],
+  },
+  education: {
+    institution: "SRM Institute of Science and Technology",
+    campus: "Ramapuram, Chennai",
+    degree: "B.Tech Computer Science and Engineering",
+    specialization: "Specialization in Big Data Analytics",
+    period: "2024 — 2028",
+    cgpa: "9.29",
+    semesterGpa: "9.7",
+  },
+  skills: [
+    { label: "Languages", items: ["Python", "C++", "SQL"] },
+    {
+      label: "Frameworks",
+      items: ["React", "FastAPI", "Flutter", "Node.js", "Express.js", "Riverpod"],
+    },
+    {
+      label: "Databases",
+      items: ["PostgreSQL", "MySQL", "SQLite", "Firebase", "SQLAlchemy"],
+    },
+    {
+      label: "AI / ML",
+      items: [
+        "Scikit-learn",
+        "Pandas",
+        "NumPy",
+        "Matplotlib",
+        "SHAP",
+        "Hugging Face",
+        "Ollama",
+        "LangChain",
+      ],
+    },
+    {
+      label: "Tools & Deployment",
+      items: ["Git", "GitHub", "Docker", "Vercel", "VS Code", "Android Studio"],
+    },
+  ],
+  experience: [
+    {
+      company: "ATRIBS Global Technology",
+      role: "Software Engineering Intern",
+      mode: "Offline, on-site",
+      period: "Current",
+      project: "Yathri",
+      projectDescription:
+        "AI-powered travel data capture platform (Smart India Hackathon 2025)",
+      bullets: [
+        "Building automatic trip detection and transport mode classification from smartphone GPS and activity recognition data",
+        "Developing the Flutter app and FastAPI backend behind the travel diary, AI-assisted insights and a government analytics dashboard",
+        "Designing a privacy-first architecture that shares only anonymous mobility data",
+      ],
+    },
+    {
+      company: "Infosys Springboard",
+      role: "Full Stack Developer Intern",
+      mode: "Virtual Internship 7.0",
+      period: "",
+      project: "ContractIQ",
+      projectDescription: "Enterprise Contract Lifecycle Management platform",
+      bullets: [
+        "Built FastAPI REST APIs with PostgreSQL and SQLAlchemy for contracts, renewals, compliance records, notifications and audit logs",
+        "Developed the React (TanStack Start) and Tailwind CSS frontend, JWT authentication and analytics dashboards; deployed on Vercel",
+        "Collaborated through Git and GitHub; learned enterprise architecture, API integration and database design",
+      ],
+    },
+  ],
+  projects: [
+    {
+      number: "01",
+      title: "RideSync",
+      tagline: "Open-source motorcycle group ride tracker",
+      tech: ["Flutter", "Firebase", "FastAPI", "React", "Riverpod", "OpenStreetMap", "OSRM"],
+      bullets: [
+        "Built real-time rider tracking, ride rooms and group synchronization so riders stay together on long rides",
+        "Added route visualization, ride statistics and automatic ride summaries; deployed live and released as open source",
+      ],
+      links: [
+        { label: "GitHub", url: "https://github.com/SaiVarun-26/Ridesync" },
+        { label: "Live", url: "https://ridesync-live.vercel.app/#home" },
+      ],
+    },
+    {
+      number: "02",
+      title: "Yathri",
+      tagline: "AI-powered travel data capture platform — Smart India Hackathon 2025",
+      tech: ["Flutter", "FastAPI", "Python", "GPS", "Activity Recognition", "Machine Learning", "Firebase"],
+      bullets: [
+        "Built trip detection, transport mode classification and a smart travel diary with monthly analytics",
+        "Created government mobility analytics on a privacy-first data design",
+      ],
+      links: [{ label: "GitHub", url: "https://github.com/SaiVarun-26/Yathri-App" }],
+    },
+    {
+      number: "03",
+      title: "DNA Storage Sequence Analysis Research",
+      tagline: "Machine learning for DNA data storage",
+      tech: ["Python", "Scikit-learn", "SHAP", "Pandas", "NumPy", "Matplotlib"],
+      bullets: [
+        "Extracted sequence features and trained models to predict storage quality; used SHAP to explain predictions",
+        "Documented the work in a research paper",
+      ],
+      links: [
+        { label: "Read Paper", url: "/projects/dna-research-paper.pdf" },
+      ],
+    },
+    {
+      number: "04",
+      title: "Brick Management System",
+      tagline: "Construction inventory platform",
+      tech: ["React", "FastAPI", "PostgreSQL", "SQLAlchemy", "Tailwind CSS"],
+      bullets: [
+        "Built inventory, order, customer and supplier management with an admin dashboard",
+      ],
+      links: [
+        {
+          label: "GitHub",
+          url: "https://github.com/cherryhash-99/FLYSHBRICKS-MANAGEMENT-SYM",
+        },
+      ],
+    },
+  ],
+  responsibilities: [
+    "Community volunteer, Sasha Foundation: delivered food and essentials to people in need and ran awareness sessions on AI and digital tools",
+    "Student Co-ordinator, IDL Department | Workshop Participant, Cloudera (Tidal Park)",
+  ],
+};

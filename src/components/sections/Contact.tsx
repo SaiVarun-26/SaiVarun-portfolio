@@ -1,4 +1,4 @@
-import { forwardRef, useId, useMemo, useState } from "react";
+import { forwardRef, useId, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 import { contact } from "@/config/portfolio";
@@ -103,10 +103,159 @@ function Field({
   );
 }
 
+const WEB3FORMS_ENDPOINT = "https://api.web3forms.com/submit";
+const REQUEST_TIMEOUT_MS = 15_000;
+const FRIENDLY_ERROR =
+  "I couldn't send your message right now. You can also reach me directly at k.saivaruntej@gmail.com.";
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+type Status = "idle" | "sending" | "success" | "error";
+
+type Web3FormsPayload = {
+  access_key: string;
+  name: string;
+  email: string;
+  message: string;
+  subject: string;
+  from_name: string;
+  replyto: string;
+  botcheck: boolean;
+};
+
+type SubmitResult =
+  | { kind: "ok" }
+  | { kind: "error"; message: string };
+
+const ok = (): SubmitResult => ({ kind: "ok" });
+
 /**
- * Contact — centred, spacious, dark. A form that falls back to the
- * visitor's mail client, drifting particles behind it, and nothing
- * brighter than white on black.
+ * API failures are never shown to the visitor; their real cause is logged to
+ * the console (status, API message and raw body) so the form stays friendly
+ * while remaining debuggable.
+ */
+function failed(
+  message: string,
+  details: { status?: number; rawBody?: string; cause?: unknown }
+): SubmitResult {
+  console.error("[contact] Web3Forms submission failed", { message, ...details });
+  return { kind: "error", message };
+}
+
+type Web3FormsReply = {
+  success?: boolean;
+  message?: string;
+};
+
+/** Vite inlines VITE_* variables at build time; anything else is a setup bug. */
+function readAccessKey(): string {
+  const raw: unknown = import.meta.env.VITE_WEB3FORMS_ACCESS_KEY;
+  return typeof raw === "string" ? raw.trim() : "";
+}
+
+let warnedAboutMissingKey = false;
+
+function warnMissingAccessKey(): void {
+  if (warnedAboutMissingKey) return;
+  warnedAboutMissingKey = true;
+  console.warn(
+    "[contact] Web3Forms is not configured: import.meta.env.VITE_WEB3FORMS_ACCESS_KEY is undefined or empty.\n" +
+      "  1. Get a key at https://web3forms.com.\n" +
+      "  2. Locally: add VITE_WEB3FORMS_ACCESS_KEY=<your key> to .env in the project root, then restart `npm run dev` (Vite only reads .env at startup).\n" +
+      "  3. On Vercel: add VITE_WEB3FORMS_ACCESS_KEY under Project Settings → Environment Variables, then redeploy (Vite inlines it at build time, so an old build keeps the old value)."
+  );
+}
+
+/** Never trust the body: Web3Forms can answer with HTML on 5xx/CDN errors. */
+function parseReply(rawBody: string): Web3FormsReply | null {
+  if (!rawBody) return null;
+  try {
+    const parsed: unknown = JSON.parse(rawBody);
+    if (typeof parsed !== "object" || parsed === null) return null;
+    return parsed as Web3FormsReply;
+  } catch {
+    return null;
+  }
+}
+
+async function submitToWeb3Forms(
+  payload: Web3FormsPayload
+): Promise<SubmitResult> {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
+  try {
+    const response = await fetch(WEB3FORMS_ENDPOINT, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      body: JSON.stringify(payload),
+      signal: controller.signal,
+    });
+
+    const rawBody = await response.text();
+    const reply = parseReply(rawBody);
+    const apiMessage =
+      typeof reply?.message === "string" ? reply.message.trim() : "";
+
+    if (import.meta.env.DEV) {
+      console.groupCollapsed(
+        `[contact] Web3Forms response ${response.status} ${response.statusText}`
+      );
+      console.log("POST", WEB3FORMS_ENDPOINT);
+      console.log("payload", { ...payload, access_key: "***redacted***" });
+      console.log("status", response.status, response.statusText);
+      console.log("raw body", rawBody);
+      console.log("parsed body", reply);
+      console.groupEnd();
+    }
+
+    // Unreadable body (HTML error page, truncated JSON…).
+    if (rawBody && reply === null) {
+      return failed("Invalid response body from Web3Forms", {
+        status: response.status,
+        rawBody,
+      });
+    }
+
+    if (!response.ok) {
+      return failed(apiMessage || `Web3Forms returned HTTP ${response.status}`, {
+        status: response.status,
+        rawBody,
+      });
+    }
+
+    if (reply === null || reply.success !== true) {
+      return failed(apiMessage || "Web3Forms reported success:false", {
+        status: response.status,
+        rawBody,
+      });
+    }
+
+    return ok();
+  } catch (error) {
+    if (import.meta.env.DEV) {
+      console.error("[contact] Web3Forms request failed", error);
+    }
+
+    if (error instanceof Error && error.name === "AbortError") {
+      return failed(`Request timed out after ${REQUEST_TIMEOUT_MS}ms`, {
+        cause: error,
+      });
+    }
+
+    // Browsers surface DNS/CORS/offline failures as TypeError.
+    return failed("Network error reaching Web3Forms", { cause: error });
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
+
+/**
+ * Contact — centred, spacious, dark. A form that posts to Web3Forms, drifting
+ * particles behind it, and nothing brighter than white on black.
  */
 export const Contact = forwardRef<HTMLElement>((_, ref) => {
   const reduced = usePrefersReducedMotion();
@@ -114,7 +263,10 @@ export const Contact = forwardRef<HTMLElement>((_, ref) => {
 
   const [values, setValues] = useState({ name: "", email: "", message: "" });
   const [active, setActive] = useState<string | null>(null);
-  const [sent, setSent] = useState(false);
+  const [status, setStatus] = useState<Status>("idle");
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const botcheckRef = useRef<HTMLInputElement>(null);
+  const sending = status === "sending";
 
   // Deterministic star field: positions stay put between renders.
   const stars = useMemo(() => {
@@ -134,14 +286,62 @@ export const Contact = forwardRef<HTMLElement>((_, ref) => {
     }));
   }, []);
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const fail = (message: string) => {
+    setErrorMessage(message);
+    setStatus("error");
+  };
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const subject = `Portfolio enquiry — ${values.name || "New message"}`;
-    const body = `${values.message}\n\n— ${values.name}\n${values.email}`;
-    window.location.href = `mailto:${contact.email}?subject=${encodeURIComponent(
-      subject
-    )}&body=${encodeURIComponent(body)}`;
-    setSent(true);
+    if (sending) return;
+
+    const name = values.name.trim();
+    const email = values.email.trim();
+    const message = values.message.trim();
+
+    if (!name || !email || !message) {
+      fail("Please fill in your name, email and message before sending.");
+      return;
+    }
+
+    if (!EMAIL_PATTERN.test(email)) {
+      fail("Please enter a valid email address.");
+      return;
+    }
+
+    const accessKey = readAccessKey();
+    if (!accessKey) {
+      warnMissingAccessKey();
+      fail(
+        "The contact form is missing its Web3Forms access key. Please email me directly instead."
+      );
+      return;
+    }
+
+    setErrorMessage(null);
+    setStatus("sending");
+
+    const result = await submitToWeb3Forms({
+      access_key: accessKey,
+      name,
+      email,
+      message,
+      subject: `Portfolio enquiry — ${name}`,
+      from_name: "Portfolio Contact",
+      replyto: email,
+      botcheck: botcheckRef.current?.checked ?? false,
+    });
+
+    if (result.kind === "error") {
+      // The real reason is already in the console; the visitor gets a warm one.
+      fail(FRIENDLY_ERROR);
+      return;
+    }
+
+    // Only a confirmed send clears the fields.
+    setValues({ name: "", email: "", message: "" });
+    setErrorMessage(null);
+    setStatus("success");
   };
 
   return (
@@ -253,6 +453,18 @@ export const Contact = forwardRef<HTMLElement>((_, ref) => {
           whileInView="visible"
           viewport={{ once: true, amount: 0.2 }}
         >
+          {/* Honeypot: hidden from people, tempting to bots. */}
+          <input
+            ref={botcheckRef}
+            type="checkbox"
+            name="botcheck"
+            tabIndex={-1}
+            autoComplete="off"
+            aria-hidden="true"
+            className="hidden"
+            style={{ display: "none" }}
+          />
+
           {[
             {
               key: "name" as const,
@@ -332,12 +544,13 @@ export const Contact = forwardRef<HTMLElement>((_, ref) => {
           >
             <motion.button
               type="submit"
-              whileHover={{ y: -2 }}
-              whileTap={{ y: 0, scale: 0.995 }}
+              disabled={sending}
+              whileHover={sending ? undefined : { y: -2 }}
+              whileTap={sending ? undefined : { y: 0, scale: 0.995 }}
               transition={spring.micro}
-              className="group relative flex w-full items-center justify-center gap-2.5 rounded-full bg-white px-8 py-[18px] text-[15px] font-semibold tracking-[0.01em] text-black outline-none transition-shadow duration-500 hover:shadow-[0_0_50px_rgba(255,255,255,0.18)] focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-offset-2 focus-visible:ring-offset-black motion-reduce:hover:shadow-none"
+              className="group relative flex w-full items-center justify-center gap-2.5 rounded-full bg-white px-8 py-[18px] text-[15px] font-semibold tracking-[0.01em] text-black outline-none transition-shadow duration-500 hover:shadow-[0_0_50px_rgba(255,255,255,0.18)] focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-offset-2 focus-visible:ring-offset-black disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:shadow-none motion-reduce:hover:shadow-none"
             >
-              Send Message
+              {sending ? "Sending…" : "Send Message"}
               <ArrowRight
                 size={16}
                 strokeWidth={2}
@@ -346,21 +559,30 @@ export const Contact = forwardRef<HTMLElement>((_, ref) => {
               />
             </motion.button>
 
-            <p className="mt-6 text-center text-[13px] leading-[1.6] text-white/35">
-              {sent ? (
+            <p
+              role="status"
+              aria-live="polite"
+              className="mt-6 text-center text-[13px] leading-[1.6] text-white/35"
+            >
+              {status === "success" ? (
                 <motion.span
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   transition={{ duration: 0.4, ease: ease.standard }}
+                  className="text-white/70"
                 >
-                  Opening your mail app — if nothing happens, email{" "}
-                  <a
-                    href={`mailto:${contact.email}`}
-                    className="text-white/70 underline decoration-white/20 underline-offset-4 transition-colors hover:text-white hover:decoration-white/60"
-                  >
-                    {contact.email}
-                  </a>
-                  .
+                  ✓ Message sent successfully.
+                  <br />
+                  I&rsquo;ll get back to you as soon as I can.
+                </motion.span>
+              ) : status === "error" ? (
+                <motion.span
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ duration: 0.4, ease: ease.standard }}
+                  className="text-white/70"
+                >
+                  {errorMessage ?? FRIENDLY_ERROR}
                 </motion.span>
               ) : (
                 <>
