@@ -1,19 +1,17 @@
 import { motion } from "framer-motion";
-import { usePrefersReducedMotion } from "@/hooks/use-reduced-motion";
 
 type BackgroundProps = {
   show: boolean;
 };
 
 /**
- * Ambient layer over the pure-black canvas:
- *  · a faint radial gradient that drifts extremely slowly
- *  · an animated film-grain overlay (CSS .film-grain)
- * Never bright enough to compete with the typography.
+ * Ambient layer over the pure-black canvas.
+ *
+ * Deliberately quiet: one static wash of light falling from the top of the
+ * viewport and the film-grain overlay. No drifting blob, no bloom, nothing
+ * that competes with the typography or costs a repaint per frame.
  */
 export function Background({ show }: BackgroundProps) {
-  const reduced = usePrefersReducedMotion();
-
   return (
     <>
       <motion.div
@@ -23,27 +21,7 @@ export function Background({ show }: BackgroundProps) {
         animate={{ opacity: show ? 1 : 0 }}
         transition={{ duration: 1.6, ease: "easeInOut" }}
       >
-        <motion.div
-          className="absolute left-1/2 top-1/2 h-[120vh] w-[120vh] -translate-x-1/2 -translate-y-1/2 rounded-full"
-          style={{
-            background:
-              "radial-gradient(circle at center, hsl(0 0% 100% / 0.06) 0%, hsl(0 0% 100% / 0.015) 35%, transparent 70%)",
-          }}
-          animate={
-            reduced
-              ? undefined
-              : {
-                  x: [0, 24, -18, 0],
-                  y: [0, -16, 20, 0],
-                  scale: [1, 1.05, 0.98, 1],
-                }
-          }
-          transition={{
-            duration: 22,
-            repeat: Infinity,
-            ease: "easeInOut",
-          }}
-        />
+        <div className="absolute inset-x-0 top-0 h-[52vh] bg-[linear-gradient(to_bottom,rgba(255,255,255,0.022),transparent)]" />
       </motion.div>
 
       <div className="film-grain" aria-hidden="true" />

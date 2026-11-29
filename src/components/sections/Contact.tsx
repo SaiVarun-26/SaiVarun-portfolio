@@ -1,8 +1,8 @@
 import { forwardRef, useId, useMemo, useRef, useState } from "react";
-import { motion } from "framer-motion";
+import { motion, useMotionValue, useSpring } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 import { contact } from "@/config/portfolio";
-import { ease, spring } from "@/lib/motion";
+import { spring } from "@/lib/motion";
 import { usePrefersReducedMotion } from "@/hooks/use-reduced-motion";
 
 type FieldProps = {
@@ -268,6 +268,31 @@ export const Contact = forwardRef<HTMLElement>((_, ref) => {
   const botcheckRef = useRef<HTMLInputElement>(null);
   const sending = status === "sending";
 
+  // Magnetic submit: the button leans a few pixels toward the cursor and
+  // springs back when the pointer leaves. Transform-only, so it stays cheap.
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const magnetX = useMotionValue(0);
+  const magnetY = useMotionValue(0);
+  const springX = useSpring(magnetX, { stiffness: 300, damping: 22, mass: 0.35 });
+  const springY = useSpring(magnetY, { stiffness: 300, damping: 22, mass: 0.35 });
+
+  const handleButtonPointerMove = (
+    e: React.PointerEvent<HTMLButtonElement>
+  ) => {
+    const el = buttonRef.current;
+    if (reduced || sending || !el) return;
+    const rect = el.getBoundingClientRect();
+    const dx = (e.clientX - (rect.left + rect.width / 2)) / (rect.width / 2);
+    const dy = (e.clientY - (rect.top + rect.height / 2)) / (rect.height / 2);
+    magnetX.set(Math.max(-1, Math.min(1, dx)) * 5);
+    magnetY.set(Math.max(-1, Math.min(1, dy)) * 3);
+  };
+
+  const resetButtonMagnet = () => {
+    magnetX.set(0);
+    magnetY.set(0);
+  };
+
   // Deterministic star field: positions stay put between renders.
   const stars = useMemo(() => {
     let seed = 48271;
@@ -354,7 +379,7 @@ export const Contact = forwardRef<HTMLElement>((_, ref) => {
       {/* Slow particles */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0">
         {stars.map((star, i) => (
-          <motion.span
+          <span
             key={i}
             className="absolute rounded-full bg-white"
             style={{
@@ -362,21 +387,7 @@ export const Contact = forwardRef<HTMLElement>((_, ref) => {
               top: `${star.y}%`,
               width: star.size,
               height: star.size,
-            }}
-            initial={{ opacity: star.peak * 0.5 }}
-            animate={
-              reduced
-                ? undefined
-                : {
-                    opacity: [star.peak * 0.35, star.peak, star.peak * 0.35],
-                    y: [0, -star.drift, 0],
-                  }
-            }
-            transition={{
-              duration: star.duration,
-              delay: star.delay,
-              repeat: Infinity,
-              ease: "easeInOut",
+              opacity: star.peak,
             }}
           />
         ))}
@@ -384,74 +395,31 @@ export const Contact = forwardRef<HTMLElement>((_, ref) => {
 
       <div className="relative mx-auto w-full max-w-[720px]">
         {/* Heading */}
-        <motion.div
-          className="flex flex-col items-center text-center"
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, amount: 0.4 }}
-        >
-          <motion.div
-            variants={{
-              hidden: { opacity: 0, y: 12 },
-              visible: {
-                opacity: 1,
-                y: 0,
-                transition: { ...spring.soft, delay: 0 },
-              },
-            }}
-            className="flex items-center gap-3"
-          >
+        <div className="flex flex-col items-center text-center">
+          <div className="flex items-center gap-3">
             <span aria-hidden="true" className="block h-px w-6 bg-white/25" />
             <span className="text-[11px] font-medium uppercase tracking-[0.32em] text-white/45">
               Contact
             </span>
             <span aria-hidden="true" className="block h-px w-6 bg-white/25" />
-          </motion.div>
+          </div>
 
-          <motion.h2
-            variants={{
-              hidden: reduced
-                ? { opacity: 0 }
-                : { opacity: 0, y: 24, clipPath: "inset(0 0 100% 0)" },
-              visible: {
-                opacity: 1,
-                y: 0,
-                clipPath: "inset(0 0 0% 0)",
-                transition: reduced
-                  ? { duration: 0.5, delay: 0.08 }
-                  : { ...spring.soft, delay: 0.08 },
-              },
-            }}
-            className="mt-8 text-balance text-[clamp(38px,6vw,80px)] font-bold leading-[0.98] tracking-[-0.04em] text-foreground"
-          >
+          <h2 className="mt-8 text-balance text-[clamp(38px,6vw,80px)] font-bold leading-[0.98] tracking-[-0.04em] text-foreground">
             Let&rsquo;s Build
             <br />
             Something Together
-          </motion.h2>
+          </h2>
 
-          <motion.p
-            variants={{
-              hidden: { opacity: 0, y: 14 },
-              visible: {
-                opacity: 1,
-                y: 0,
-                transition: { ...spring.soft, delay: 0.18 },
-              },
-            }}
-            className="mt-7 max-w-[27rem] text-balance text-[16px] font-medium leading-[1.65] text-white/50 sm:text-[17px]"
-          >
+          <p className="mt-7 max-w-[27rem] text-balance text-[16px] font-medium leading-[1.65] text-white/50 sm:text-[17px]">
             Have a project in mind, a role to fill, or just an idea worth
             talking through? Tell me about it.
-          </motion.p>
-        </motion.div>
+          </p>
+        </div>
 
         {/* Form */}
-        <motion.form
+        <form
           onSubmit={handleSubmit}
           className="mt-[clamp(44px,5vw,68px)] flex flex-col gap-[clamp(24px,3vw,34px)]"
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, amount: 0.2 }}
         >
           {/* Honeypot: hidden from people, tempting to bots. */}
           <input
@@ -479,18 +447,8 @@ export const Contact = forwardRef<HTMLElement>((_, ref) => {
               type: "email",
               autoComplete: "email",
             },
-          ].map((field, i) => (
-            <motion.div
-              key={field.key}
-              variants={{
-                hidden: { opacity: 0, y: 16 },
-                visible: {
-                  opacity: 1,
-                  y: 0,
-                  transition: { ...spring.soft, delay: 0.06 + i * 0.07 },
-                },
-              }}
-            >
+          ].map((field) => (
+            <div key={field.key}>
               <Field
                 id={`${baseId}-${field.key}`}
                 label={field.label}
@@ -505,19 +463,10 @@ export const Contact = forwardRef<HTMLElement>((_, ref) => {
                 onFocus={() => setActive(field.key)}
                 onBlur={() => setActive(null)}
               />
-            </motion.div>
+            </div>
           ))}
 
-          <motion.div
-            variants={{
-              hidden: { opacity: 0, y: 16 },
-              visible: {
-                opacity: 1,
-                y: 0,
-                transition: { ...spring.soft, delay: 0.2 },
-              },
-            }}
-          >
+          <div>
             <Field
               id={`${baseId}-message`}
               label="Message"
@@ -529,26 +478,19 @@ export const Contact = forwardRef<HTMLElement>((_, ref) => {
               onFocus={() => setActive("message")}
               onBlur={() => setActive(null)}
             />
-          </motion.div>
+          </div>
 
-          <motion.div
-            variants={{
-              hidden: { opacity: 0, y: 16 },
-              visible: {
-                opacity: 1,
-                y: 0,
-                transition: { ...spring.soft, delay: 0.27 },
-              },
-            }}
-            className="mt-2"
-          >
+          <div className="mt-2">
             <motion.button
+              ref={buttonRef}
               type="submit"
               disabled={sending}
-              whileHover={sending ? undefined : { y: -2 }}
-              whileTap={sending ? undefined : { y: 0, scale: 0.995 }}
+              onPointerMove={handleButtonPointerMove}
+              onPointerLeave={resetButtonMagnet}
+              whileTap={sending ? undefined : { scale: 0.985 }}
               transition={spring.micro}
-              className="group relative flex w-full items-center justify-center gap-2.5 rounded-full bg-white px-8 py-[18px] text-[15px] font-semibold tracking-[0.01em] text-black outline-none transition-shadow duration-500 hover:shadow-[0_0_50px_rgba(255,255,255,0.18)] focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-offset-2 focus-visible:ring-offset-black disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:shadow-none motion-reduce:hover:shadow-none"
+              style={{ x: springX, y: springY }}
+              className="group relative flex w-full items-center justify-center gap-2.5 rounded-full bg-white px-8 py-[18px] text-[15px] font-semibold tracking-[0.01em] text-black outline-none transition-shadow duration-500 hover:shadow-[0_16px_40px_-16px_rgba(255,255,255,0.3)] focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-offset-2 focus-visible:ring-offset-black disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:shadow-none motion-reduce:hover:shadow-none"
             >
               {sending ? "Sending…" : "Send Message"}
               <ArrowRight
@@ -565,25 +507,24 @@ export const Contact = forwardRef<HTMLElement>((_, ref) => {
               className="mt-6 text-center text-[13px] leading-[1.6] text-white/35"
             >
               {status === "success" ? (
-                <motion.span
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  transition={{ duration: 0.4, ease: ease.standard }}
-                  className="text-white/70"
-                >
-                  ✓ Message sent successfully.
+                <span className="text-white/70">
+                  <motion.span
+                    aria-hidden="true"
+                    className="mr-1 inline-block"
+                    initial={{ scale: 0.6, y: 2 }}
+                    animate={{ scale: 1, y: 0 }}
+                    transition={spring.micro}
+                  >
+                    ✓
+                  </motion.span>
+                  Message sent successfully.
                   <br />
                   I&rsquo;ll get back to you as soon as I can.
-                </motion.span>
+                </span>
               ) : status === "error" ? (
-                <motion.span
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  transition={{ duration: 0.4, ease: ease.standard }}
-                  className="text-white/70"
-                >
+                <span className="text-white/70">
                   {errorMessage ?? FRIENDLY_ERROR}
-                </motion.span>
+                </span>
               ) : (
                 <>
                   Prefer email?{" "}
@@ -596,8 +537,8 @@ export const Contact = forwardRef<HTMLElement>((_, ref) => {
                 </>
               )}
             </p>
-          </motion.div>
-        </motion.form>
+          </div>
+        </form>
       </div>
     </section>
   );

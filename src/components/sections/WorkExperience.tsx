@@ -1,5 +1,4 @@
 import { forwardRef } from "react";
-import { motion, type Variants } from "framer-motion";
 import { ArrowRight, Check, Lock } from "lucide-react";
 import {
   experienceHeader,
@@ -10,65 +9,6 @@ import {
   DashboardMockup,
   PhoneMockup,
 } from "@/components/ExperienceVisuals";
-import { spring } from "@/lib/motion";
-import { usePrefersReducedMotion } from "@/hooks/use-reduced-motion";
-
-const calm: [number, number, number, number] = [0.22, 1, 0.36, 1];
-const step = 0.1;
-const viewport = { once: true, margin: "0px 0px -12% 0px" } as const;
-
-/** One reveal system for the whole section, built once per motion setting. */
-function useVariants() {
-  const reduced = usePrefersReducedMotion();
-
-  const reveal = (delay: number): Variants =>
-    reduced
-      ? {
-          hidden: { opacity: 0 },
-          visible: { opacity: 1, transition: { duration: 0.5, delay } },
-        }
-      : {
-          hidden: { opacity: 0, y: 20, filter: "blur(6px)" },
-          visible: {
-            opacity: 1,
-            y: 0,
-            filter: "blur(0px)",
-            transition: { ...spring.soft, delay },
-          },
-        };
-
-  // The visual rises a little further than text and skips the blur.
-  const rise = (delay: number): Variants =>
-    reduced
-      ? {
-          hidden: { opacity: 0 },
-          visible: { opacity: 1, transition: { duration: 0.5, delay } },
-        }
-      : {
-          hidden: { opacity: 0, y: 36 },
-          visible: {
-            opacity: 1,
-            y: 0,
-            transition: { ...spring.soft, delay },
-          },
-        };
-
-  const chips: Variants = {
-    hidden: {},
-    visible: {
-      transition: { delayChildren: step * 5, staggerChildren: reduced ? 0 : 0.04 },
-    },
-  };
-
-  const chip: Variants = reduced
-    ? { hidden: { opacity: 0 }, visible: { opacity: 1 } }
-    : {
-        hidden: { opacity: 0, y: 8 },
-        visible: { opacity: 1, y: 0, transition: spring.soft },
-      };
-
-  return { reduced, reveal, rise, chips, chip };
-}
 
 function StatusBadge({ item }: { item: Experience }) {
   return (
@@ -97,16 +37,11 @@ function TypeBadge({ label }: { label: string }) {
 }
 
 function Chapter({ item, reverse }: { item: Experience; reverse: boolean }) {
-  const { reduced, reveal, rise, chips, chip } = useVariants();
-
   // Short bullets read better in two columns; long ones stay in one.
   const compact = item.bullets.every((b) => b.length < 36);
 
   return (
-    <motion.article
-      initial="hidden"
-      whileInView="visible"
-      viewport={viewport}
+    <article
       className={`relative mx-auto grid w-full max-w-[760px] grid-cols-1 gap-[clamp(40px,6vw,96px)] xl:max-w-none xl:items-start ${
         reverse
           ? "xl:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]"
@@ -114,21 +49,20 @@ function Chapter({ item, reverse }: { item: Experience; reverse: boolean }) {
       }`}
     >
       {/* Timeline node (1536px and up, where there is room beside the nav) */}
-      <motion.span
+      <span
         aria-hidden="true"
-        variants={reveal(0)}
         className="absolute -left-14 top-[13px] hidden min-[1536px]:block"
       >
         <span className="absolute h-[7px] w-[7px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/40 bg-black" />
         <span className="absolute right-full top-0 mr-5 hidden -translate-y-1/2 whitespace-nowrap text-[12px] font-medium tracking-[0.02em] text-white/35 min-[2000px]:block">
           {item.company}
         </span>
-      </motion.span>
+      </span>
 
       {/* Text */}
       <div className={`min-w-0 ${reverse ? "xl:order-2" : ""}`}>
         {/* The company is the headline of each chapter. */}
-        <motion.div variants={reveal(step)}>
+        <div>
           <h3 className="text-[clamp(2.5rem,4.4vw,3.6rem)] font-extrabold leading-[1.02] tracking-[-0.035em] text-foreground">
             {item.company}
           </h3>
@@ -145,10 +79,10 @@ function Chapter({ item, reverse }: { item: Experience; reverse: boolean }) {
               {item.year}
             </span>
           </div>
-        </motion.div>
+        </div>
 
         {/* The project supports the internship; it does not lead it. */}
-        <motion.div variants={reveal(step * 2)} className="mt-10">
+        <div className="mt-10">
           <p className="text-[13px] font-medium uppercase tracking-[0.08em] text-[#71717A]">
             {item.projectLabel}
           </p>
@@ -161,12 +95,9 @@ function Chapter({ item, reverse }: { item: Experience; reverse: boolean }) {
           >
             {item.tagline}
           </p>
-        </motion.div>
+        </div>
 
-        <motion.div
-          variants={reveal(step * 3)}
-          className="mt-8 flex max-w-[36rem] flex-col gap-5"
-        >
+        <div className="mt-8 flex max-w-[36rem] flex-col gap-5">
           {item.description.map((text, i) => (
             <p
               key={i}
@@ -176,9 +107,9 @@ function Chapter({ item, reverse }: { item: Experience; reverse: boolean }) {
               {text}
             </p>
           ))}
-        </motion.div>
+        </div>
 
-        <motion.div variants={reveal(step * 4)} className="mt-10">
+        <div className="mt-10">
           <h4 className="text-[13px] font-medium uppercase tracking-[0.08em] text-[#71717A]">
             {item.listTitle}
           </h4>
@@ -197,30 +128,28 @@ function Chapter({ item, reverse }: { item: Experience; reverse: boolean }) {
               </li>
             ))}
           </ul>
-        </motion.div>
+        </div>
 
-        <motion.ul
-          variants={chips}
+        <ul
           className="mt-8 flex max-w-[36rem] flex-wrap gap-2.5"
           aria-label={`${item.project} tech stack`}
         >
           {item.stack.map((tech) => (
-            <motion.li key={tech} variants={chip} className="list-none">
-              {/* Hover lives on the inner element so it never competes
-                  with the reveal transform on the <li>. */}
+            <li key={tech} className="list-none">
+              {/* Hover lives on the inner element. */}
               <span className="block rounded-full border border-white/10 bg-white/[0.02] px-3.5 py-1.5 text-[13px] font-medium text-[#A1A1AA] transition-[transform,background-color,border-color] duration-300 ease-out hover:-translate-y-0.5 hover:border-white/25 hover:bg-white/[0.07] motion-reduce:transition-none motion-reduce:hover:translate-y-0">
                 {tech}
               </span>
-            </motion.li>
+            </li>
           ))}
-        </motion.ul>
+        </ul>
       </div>
 
       {/* Visual */}
       <div
         className={`min-w-0 xl:sticky xl:top-[16vh] ${reverse ? "xl:order-1" : ""}`}
       >
-        <motion.div variants={rise(step * 6)}>
+        <div>
           <div className="aspect-[16/10] w-full overflow-hidden rounded-2xl border border-white/10 bg-[#0a0a0a] transition-[transform,border-color] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] hover:scale-[1.02] hover:border-white/20 motion-reduce:transition-none motion-reduce:hover:scale-100">
             {item.image ? (
               <img
@@ -236,9 +165,9 @@ function Chapter({ item, reverse }: { item: Experience; reverse: boolean }) {
               <PhoneMockup label={`${item.project} mobile app preview`} />
             )}
           </div>
-        </motion.div>
+        </div>
 
-        <motion.div variants={reveal(step * 7)} className="mt-6">
+        <div className="mt-6">
           {item.github ? (
             <a
               href={item.github}
@@ -265,9 +194,9 @@ function Chapter({ item, reverse }: { item: Experience; reverse: boolean }) {
               </span>
             </div>
           )}
-        </motion.div>
+        </div>
       </div>
-    </motion.article>
+    </article>
   );
 }
 
@@ -277,7 +206,6 @@ function Chapter({ item, reverse }: { item: Experience; reverse: boolean }) {
  * Below xl it collapses to a single column.
  */
 export const WorkExperience = forwardRef<HTMLElement>((_, ref) => {
-  const { reduced, reveal } = useVariants();
   const year = experiences[0]?.year;
 
   return (
@@ -290,36 +218,23 @@ export const WorkExperience = forwardRef<HTMLElement>((_, ref) => {
     >
       <div className="mx-auto w-full max-w-[1360px]">
         {/* Header */}
-        <motion.div
-          className="flex flex-col items-center text-center"
-          initial="hidden"
-          whileInView="visible"
-          viewport={viewport}
-        >
-          <motion.h2
-            variants={reveal(0)}
-            className="text-balance text-[clamp(42px,5vw,72px)] font-bold leading-none tracking-[-0.04em] text-foreground"
-          >
+        <div className="flex flex-col items-center text-center">
+          <h2 className="text-balance text-[clamp(42px,5vw,72px)] font-bold leading-none tracking-[-0.04em] text-foreground">
             {experienceHeader.title}
-          </motion.h2>
-          <motion.p
-            variants={reveal(step)}
+          </h2>
+          <p
             className="mt-[clamp(24px,2.6vw,36px)] max-w-[34rem] text-balance text-[18px] font-medium leading-[1.6] md:text-[20px]"
             style={{ color: "#A1A1AA" }}
           >
             {experienceHeader.subtitle}
-          </motion.p>
-        </motion.div>
+          </p>
+        </div>
 
         {/* Chapters, with a very quiet timeline on the far left */}
         <div className="relative mt-[clamp(96px,11vw,170px)] min-[1536px]:pl-14">
-          <motion.div
+          <div
             aria-hidden="true"
-            className="pointer-events-none absolute bottom-0 left-0 top-0 hidden w-px origin-top bg-white/[0.08] min-[1536px]:block"
-            initial={{ scaleY: reduced ? 1 : 0 }}
-            whileInView={{ scaleY: 1 }}
-            viewport={{ once: true }}
-            transition={{ duration: 1.4, ease: calm }}
+            className="pointer-events-none absolute bottom-0 left-0 top-0 hidden w-px bg-white/[0.08] min-[1536px]:block"
           />
           <span
             aria-hidden="true"

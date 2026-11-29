@@ -1,8 +1,6 @@
 import { forwardRef } from "react";
-import { motion } from "framer-motion";
 import { ArrowUp, ArrowUpRight } from "lucide-react";
 import { contact, footer, profile } from "@/config/portfolio";
-import { spring } from "@/lib/motion";
 import { usePrefersReducedMotion } from "@/hooks/use-reduced-motion";
 
 const links = [
@@ -40,17 +38,6 @@ export const Footer = forwardRef<HTMLElement>((_, ref) => {
   const reduced = usePrefersReducedMotion();
   const year = new Date().getFullYear();
 
-  const rise = (delay: number) => ({
-    hidden: reduced ? { opacity: 0 } : { opacity: 0, y: 18 },
-    visible: {
-      opacity: 1,
-      y: 0,
-      transition: reduced
-        ? { duration: 0.45, delay }
-        : { ...spring.soft, delay },
-    },
-  });
-
   return (
     <footer
       id="footer"
@@ -74,8 +61,8 @@ export const Footer = forwardRef<HTMLElement>((_, ref) => {
               <stop offset="100%" stopColor="white" stopOpacity="0" />
             </linearGradient>
           </defs>
-          {lines.map(([a, b], i) => (
-            <motion.line
+          {lines.map(([a, b]) => (
+            <line
               key={`${a}-${b}`}
               x1={nodes[a].x}
               y1={nodes[a].y}
@@ -83,50 +70,33 @@ export const Footer = forwardRef<HTMLElement>((_, ref) => {
               y2={nodes[b].y}
               stroke="url(#footer-rule)"
               strokeWidth="0.08"
-              initial={{ pathLength: 0, opacity: 0 }}
-              whileInView={{ pathLength: 1, opacity: 1 }}
-              viewport={{ once: true }}
-              transition={{
-                duration: reduced ? 0 : 1.6,
-                delay: reduced ? 0 : 0.1 + i * 0.12,
-                ease: [0.22, 1, 0.36, 1],
-              }}
             />
           ))}
         </svg>
 
         {nodes.map((node, i) => (
-          <motion.span
+          <span
             key={i}
             className="absolute h-1 w-1 rounded-full bg-white"
             style={{ left: `${node.x}%`, top: `${node.y}%` }}
-            initial={{ opacity: 0 }}
-            whileInView={{ opacity: 1 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.8, delay: 0.3 + i * 0.1 }}
           />
         ))}
       </div>
 
       <div className="relative mx-auto w-full max-w-[1180px] px-6 pt-[clamp(72px,9vw,120px)] sm:px-8">
-        <motion.div
-          className="grid grid-cols-1 gap-x-14 gap-y-12 border-t border-white/[0.08] pt-[clamp(40px,4.6vw,60px)] md:grid-cols-12"
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, amount: 0.3 }}
-        >
+        <div className="grid grid-cols-1 gap-x-14 gap-y-12 border-t border-white/[0.08] pt-[clamp(40px,4.6vw,60px)] md:grid-cols-12">
           {/* Name + sentence */}
-          <motion.div variants={rise(0)} className="md:col-span-6">
+          <div className="md:col-span-6">
             <p className="text-[clamp(19px,1.8vw,23px)] font-semibold tracking-[-0.01em] text-foreground">
               {profile.fullName}
             </p>
             <p className="mt-3 max-w-[22rem] text-[15px] font-medium leading-[1.65] text-white/45">
               {footer.tagline}
             </p>
-          </motion.div>
+          </div>
 
           {/* Links */}
-          <motion.div variants={rise(0.08)} className="md:col-span-3">
+          <div className="md:col-span-3">
             <p className="text-[10px] font-medium uppercase tracking-[0.28em] text-white/30">
               Elsewhere
             </p>
@@ -160,10 +130,10 @@ export const Footer = forwardRef<HTMLElement>((_, ref) => {
                 </li>
               ))}
             </ul>
-          </motion.div>
+          </div>
 
           {/* Status */}
-          <motion.div variants={rise(0.16)} className="md:col-span-3">
+          <div className="md:col-span-3">
             <p className="text-[10px] font-medium uppercase tracking-[0.28em] text-white/30">
               Status
             </p>
@@ -174,17 +144,11 @@ export const Footer = forwardRef<HTMLElement>((_, ref) => {
               </span>
               {footer.status}
             </p>
-          </motion.div>
-        </motion.div>
+          </div>
+        </div>
 
         {/* Bottom rule + meta */}
-        <motion.div
-          className="mt-[clamp(48px,6vw,80px)] flex flex-col gap-4 border-t border-white/[0.07] py-6 text-[12px] font-medium text-white/30 sm:flex-row sm:items-center sm:justify-between"
-          initial={reduced ? { opacity: 0 } : { opacity: 0, y: 10 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-        >
+        <div className="mt-[clamp(48px,6vw,80px)] flex flex-col gap-4 border-t border-white/[0.07] py-6 text-[12px] font-medium text-white/30 sm:flex-row sm:items-center sm:justify-between">
           <span>© {year} {profile.fullName}</span>
           <button
             type="button"
@@ -204,17 +168,13 @@ export const Footer = forwardRef<HTMLElement>((_, ref) => {
               className="transition-transform duration-300 ease-out group-hover:-translate-y-0.5 motion-reduce:group-hover:translate-y-0"
             />
           </button>
-        </motion.div>
+        </div>
       </div>
 
       {/* Giant faded wordmark, cropped by the bottom of the page */}
-      <motion.div
+      <div
         aria-hidden="true"
         className="pointer-events-none relative w-full select-none overflow-hidden"
-        initial={{ opacity: 0, y: 18 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: 0.4 }}
-        transition={{ duration: 1.1, ease: [0.22, 1, 0.36, 1] }}
       >
         <p
           className="-mb-[0.12em] whitespace-nowrap text-center font-black leading-[0.78] tracking-[-0.045em] text-white/[0.045]"
@@ -222,7 +182,7 @@ export const Footer = forwardRef<HTMLElement>((_, ref) => {
         >
           {profile.fullName.toUpperCase()}
         </p>
-      </motion.div>
+      </div>
     </footer>
   );
 });

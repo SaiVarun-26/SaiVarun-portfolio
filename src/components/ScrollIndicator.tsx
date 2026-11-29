@@ -1,25 +1,30 @@
-import { motion, useScroll, useTransform } from "framer-motion";
+import { useEffect, useState } from "react";
 
 type ScrollIndicatorProps = {
   show: boolean;
 };
 
 /**
- * A quiet "scroll" cue centred at the bottom of the hero. Fades out as
- * soon as the user begins scrolling so it never lingers.
+ * A quiet "scroll" cue centred at the bottom of the hero. It is either
+ * present or gone — it never fades, and the rule beneath it never
+ * breathes. It leaves the moment the visitor starts scrolling.
  */
 export function ScrollIndicator({ show }: ScrollIndicatorProps) {
-  const { scrollY } = useScroll();
-  const opacity = useTransform(scrollY, [0, 120], [1, 0]);
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 120);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  if (!show || scrolled) return null;
 
   return (
-    <motion.div
+    <div
       aria-hidden="true"
       className="fixed bottom-8 left-1/2 z-30 flex -translate-x-1/2 flex-col items-center gap-2"
-      style={{ opacity: show ? opacity : 0 }}
-      initial={{ opacity: 0 }}
-      animate={{ opacity: show ? 1 : 0 }}
-      transition={{ duration: 0.8, delay: 0.4 }}
     >
       <span
         className="text-[11px] font-medium uppercase tracking-[0.3em]"
@@ -27,15 +32,13 @@ export function ScrollIndicator({ show }: ScrollIndicatorProps) {
       >
         Scroll
       </span>
-      <motion.span
+      <span
         className="h-8 w-px"
         style={{
           background:
             "linear-gradient(to bottom, hsl(0 0% 100% / 0.5), transparent)",
         }}
-        animate={{ scaleY: [0.4, 1, 0.4], opacity: [0.3, 1, 0.3] }}
-        transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
       />
-    </motion.div>
+    </div>
   );
 }

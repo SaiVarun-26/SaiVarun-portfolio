@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { Layout } from "@/components/Layout";
 import { Hero } from "@/components/sections/Hero";
 import { About } from "@/components/sections/About";
@@ -10,13 +9,9 @@ import { Contact } from "@/components/sections/Contact";
 import { Footer } from "@/components/sections/Footer";
 
 const Index = () => {
-  // `ready` flips true once the intro finishes docking the logo,
-  // which triggers the hero's sequenced reveal.
-  const [ready, setReady] = useState(false);
-
   return (
-    <Layout onReady={setReady}>
-      <Hero show={ready} />
+    <Layout>
+      <Hero />
       <About />
       <WorkExperience />
       <Projects />

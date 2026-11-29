@@ -5,41 +5,28 @@ import { spring } from "@/lib/motion";
 type NavigationProps = {
   activeId: string;
   onNavigate: (id: string) => void;
-  /** Gate the entrance until the intro has finished. */
+  /** Gate the mount until the intro has finished. No entrance animation. */
   show: boolean;
 };
 
 /**
- * Fixed left navigation. Enters with a staggered opacity + translateX
- * reveal once the intro completes. The active-section dot uses a shared
- * layoutId so it glides between items as you scroll.
+ * Fixed left navigation. Mounts once the intro completes, with no
+ * entrance motion. The active-section dot uses a shared layoutId so it
+ * glides between items as you scroll.
  */
 export function Navigation({ activeId, onNavigate, show }: NavigationProps) {
-  const container = {
-    hidden: {},
-    visible: {
-      transition: { staggerChildren: 0.08, delayChildren: 0.1 },
-    },
-  };
-
-  const item = {
-    hidden: { opacity: 0, x: -12 },
-    visible: { opacity: 1, x: 0, transition: spring.soft },
-  };
+  if (!show) return null;
 
   return (
-    <motion.nav
+    <nav
       aria-label="Section navigation"
       className="fixed left-8 top-1/2 z-40 hidden -translate-y-1/2 md:block"
-      variants={container}
-      initial="hidden"
-      animate={show ? "visible" : "hidden"}
     >
       <ul className="flex flex-col gap-5">
         {navItems.map((nav) => {
           const isActive = nav.id === activeId;
           return (
-            <motion.li key={nav.id} variants={item}>
+            <li key={nav.id}>
               <button
                 type="button"
                 onClick={() => onNavigate(nav.id)}
@@ -69,10 +56,10 @@ export function Navigation({ activeId, onNavigate, show }: NavigationProps) {
                   {nav.label}
                 </span>
               </button>
-            </motion.li>
+            </li>
           );
         })}
       </ul>
-    </motion.nav>
+    </nav>
   );
 }

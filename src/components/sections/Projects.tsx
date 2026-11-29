@@ -7,13 +7,7 @@ import {
   type ReactNode,
   type TouchEvent as ReactTouchEvent,
 } from "react";
-import {
-  animate,
-  motion,
-  useInView,
-  useMotionValue,
-  type Variants,
-} from "framer-motion";
+import { animate, motion, useInView, useMotionValue } from "framer-motion";
 import {
   projects,
   projectsOutro,
@@ -29,8 +23,6 @@ import {
   RideSyncMockup,
   YathriMockup,
 } from "@/components/ProjectsVisuals";
-
-const viewport = { once: true, margin: "0px 0px -10% 0px" } as const;
 
 /** The single motion curve for the horizontal stage. ~600ms, no bounce. */
 const slideSpring = {
@@ -80,49 +72,6 @@ function Chevron({ direction }: { direction: "prev" | "next" }) {
       />
     </svg>
   );
-}
-
-/** The section's one reveal vocabulary, built once per motion setting. */
-function useReveal() {
-  const reduced = usePrefersReducedMotion();
-
-  const rise: Variants = reduced
-    ? {
-        hidden: { opacity: 0 },
-        visible: { opacity: 1, transition: { duration: 0.5 } },
-      }
-    : {
-        hidden: { opacity: 0, y: 18, filter: "blur(6px)" },
-        visible: {
-          opacity: 1,
-          y: 0,
-          filter: "blur(0px)",
-          transition: spring.soft,
-        },
-      };
-
-  // The preview is wiped in from the bottom, then settles.
-  const image: Variants = reduced
-    ? {
-        hidden: { opacity: 0 },
-        visible: { opacity: 1, transition: { duration: 0.5, delay: 0.1 } },
-      }
-    : {
-        hidden: { opacity: 0, y: 22, clipPath: "inset(0 0 100% 0)" },
-        visible: {
-          opacity: 1,
-          y: 0,
-          clipPath: "inset(0 0 0% 0)",
-          transition: { ...spring.soft, delay: 0.1 },
-        },
-      };
-
-  const container: Variants = {
-    hidden: {},
-    visible: { transition: { staggerChildren: reduced ? 0.04 : 0.06 } },
-  };
-
-  return { reduced, container, rise, image };
 }
 
 /** ── Small pieces ─────────────────────────────────────────────────── */
@@ -276,27 +225,15 @@ function ProjectSlide({
   project: Project;
   active: boolean;
 }) {
-  const { reduced, container, rise, image } = useReveal();
   const featured = Boolean(project.featured);
 
   return (
-    <motion.div
+    <div
       className="w-full shrink-0"
       style={{ pointerEvents: active ? undefined : "none" }}
       aria-hidden={!active}
-      animate={
-        reduced
-          ? { opacity: active ? 1 : 0 }
-          : { opacity: active ? 1 : 0, scale: active ? 1 : 0.94 }
-      }
-      transition={reduced ? { duration: 0.25 } : slideSpring}
     >
-      <motion.article
-        className="group relative flex h-full w-full flex-col justify-center"
-        variants={container}
-        initial="hidden"
-        animate={active ? "visible" : "hidden"}
-      >
+      <article className="group relative flex h-full w-full flex-col justify-center">
         {/* Ghost index: atmosphere only, hidden from assistive tech. */}
         {featured && (
           <span
@@ -310,12 +247,11 @@ function ProjectSlide({
         <div className="grid grid-cols-1 items-center gap-[clamp(30px,4vw,72px)] lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
           {/* Copy */}
           <div className="min-w-0">
-            <motion.div variants={rise}>
+            <div>
               <ProjectMeta project={project} />
-            </motion.div>
+            </div>
 
-            <motion.h3
-              variants={rise}
+            <h3
               className={`mt-5 text-balance font-bold leading-[1.02] tracking-[-0.04em] text-foreground transition-transform duration-500 ease-out group-hover:translate-x-[4px] motion-reduce:transition-none motion-reduce:group-hover:translate-x-0 ${
                 featured
                   ? "text-[clamp(2.6rem,5.2vw,4.4rem)]"
@@ -323,21 +259,15 @@ function ProjectSlide({
               }`}
             >
               {project.title}
-            </motion.h3>
+            </h3>
 
             {project.subtitle && (
-              <motion.p
-                variants={rise}
-                className="mt-3 text-[15px] font-medium leading-snug text-white/50 md:text-[16px]"
-              >
+              <p className="mt-3 text-[15px] font-medium leading-snug text-white/50 md:text-[16px]">
                 {project.subtitle}
-              </motion.p>
+              </p>
             )}
 
-            <motion.div
-              variants={rise}
-              className="mt-[clamp(22px,2.4vw,34px)] flex max-w-[48ch] flex-col gap-3.5"
-            >
+            <div className="mt-[clamp(22px,2.4vw,34px)] flex max-w-[48ch] flex-col gap-3.5">
               {project.description.map((text) => (
                 <p
                   key={text}
@@ -347,10 +277,10 @@ function ProjectSlide({
                   {text}
                 </p>
               ))}
-            </motion.div>
+            </div>
 
             {project.tech.length > 0 && (
-              <motion.div variants={rise} className="mt-[clamp(22px,2.4vw,30px)]">
+              <div className="mt-[clamp(22px,2.4vw,30px)]">
                 <ul
                   className="flex flex-wrap gap-2"
                   aria-label={`${project.title} tech stack`}
@@ -361,13 +291,10 @@ function ProjectSlide({
                     </li>
                   ))}
                 </ul>
-              </motion.div>
+              </div>
             )}
 
-            <motion.div
-              variants={rise}
-              className="mt-[clamp(26px,3vw,40px)] flex flex-wrap items-center gap-3"
-            >
+            <div className="mt-[clamp(26px,3vw,40px)] flex flex-wrap items-center gap-3">
               {project.actions.map((action) => (
                 <ProjectButton
                   key={action.label}
@@ -375,16 +302,16 @@ function ProjectSlide({
                   interactive={active}
                 />
               ))}
-            </motion.div>
+            </div>
           </div>
 
           {/* Preview */}
-          <motion.div variants={image} className="min-w-0">
+          <div className="min-w-0">
             <PreviewFrame project={project} />
-          </motion.div>
+          </div>
         </div>
-      </motion.article>
-    </motion.div>
+      </article>
+    </div>
   );
 }
 
@@ -392,19 +319,14 @@ function NavButton({
   direction,
   onClick,
   disabled,
-  pulse = false,
 }: {
   direction: "prev" | "next";
   onClick: () => void;
   disabled: boolean;
-  /** Nudges the arrow a few times on first view, then never again. */
-  pulse?: boolean;
 }) {
   const reduced = usePrefersReducedMotion();
   const [hovered, setHovered] = useState(false);
-  const [pulseDone, setPulseDone] = useState(false);
 
-  const pulsing = pulse && !pulseDone && !reduced && direction === "next";
   const arrowX = hovered ? (direction === "next" ? 4 : -4) : 0;
 
   return (
@@ -425,15 +347,8 @@ function NavButton({
     >
       <motion.span
         className="inline-flex"
-        animate={pulsing ? { x: [0, 4, 0] } : { x: arrowX }}
-        transition={
-          pulsing
-            ? { duration: 0.85, repeat: 2, repeatDelay: 0.45, ease: "easeInOut" }
-            : spring.micro
-        }
-        onAnimationComplete={() => {
-          if (pulsing) setPulseDone(true);
-        }}
+        animate={{ x: arrowX }}
+        transition={spring.micro}
       >
         <Chevron direction={direction} />
       </motion.span>
@@ -443,29 +358,18 @@ function NavButton({
 
 /** The quiet closing beat, handing off to Contact. */
 function ProjectsOutro() {
-  const { container, rise } = useReveal();
-
   return (
-    <motion.div
-      className="mt-[clamp(64px,8vw,120px)] flex flex-col items-start gap-[clamp(28px,4vw,48px)] border-t border-white/[0.07] pt-[clamp(44px,6vw,80px)] sm:flex-row sm:items-end sm:justify-between"
-      variants={container}
-      initial="hidden"
-      whileInView="visible"
-      viewport={viewport}
-    >
-      <motion.p
-        variants={rise}
-        className="max-w-[34ch] text-balance text-[clamp(1.4rem,2.6vw,2.15rem)] font-medium leading-[1.3] tracking-[-0.02em] text-white/85"
-      >
+    <div className="mt-[clamp(64px,8vw,120px)] flex flex-col items-start gap-[clamp(28px,4vw,48px)] border-t border-white/[0.07] pt-[clamp(44px,6vw,80px)] sm:flex-row sm:items-end sm:justify-between">
+      <p className="max-w-[34ch] text-balance text-[clamp(1.4rem,2.6vw,2.15rem)] font-medium leading-[1.3] tracking-[-0.02em] text-white/85">
         {projectsOutro.text}
-      </motion.p>
+      </p>
 
-      <motion.div variants={rise} className="shrink-0">
+      <div className="shrink-0">
         <ProjectButton
           action={{ label: projectsOutro.action.label, href: projectsOutro.action.href }}
         />
-      </motion.div>
-    </motion.div>
+      </div>
+    </div>
   );
 }
 
@@ -473,17 +377,14 @@ function ProjectsOutro() {
  * Selected Work: a horizontal showcase.
  *
  * One project at a time, moved with the arrow buttons (or a horizontal
- * swipe on touch screens). The outgoing project eases back and fades while
- * the next slides in on the same spring, so the section reads as four
- * pages rather than one long scroll.
+ * swipe on touch screens). The row eases to the next page on a spring.
  */
 export const Projects = forwardRef<HTMLElement>((_, ref) => {
-  const { reduced, container, rise } = useReveal();
+  const reduced = usePrefersReducedMotion();
   const total = projects.length;
 
   const [index, setIndex] = useState(0);
   const [width, setWidth] = useState(0);
-  const [interacted, setInteracted] = useState(false);
   const [hintVisible, setHintVisible] = useState(false);
   const [hintDone, setHintDone] = useState(false);
 
@@ -510,7 +411,6 @@ export const Projects = forwardRef<HTMLElement>((_, ref) => {
     }
     setHintVisible(false);
     setHintDone(true);
-    setInteracted(true);
   }, []);
 
   const select = useCallback(
@@ -521,7 +421,7 @@ export const Projects = forwardRef<HTMLElement>((_, ref) => {
     [dragX, total],
   );
 
-  /** Any deliberate navigation: hides the hint and stops the pulse. */
+  /** Any deliberate navigation: hides the hint. */
   const goTo = useCallback(
     (next: number) => {
       dismissHint();
@@ -530,8 +430,8 @@ export const Projects = forwardRef<HTMLElement>((_, ref) => {
     [dismissHint, select],
   );
 
-  // Hint: fade in shortly after the section first becomes visible, then
-  // disappear on its own after ~4 seconds.
+  // Hint: appear shortly after the section first becomes visible, then
+  // disappear on its own after ~4 seconds. No fade.
   useEffect(() => {
     if (!inView || hintDone) return;
 
@@ -643,42 +543,23 @@ export const Projects = forwardRef<HTMLElement>((_, ref) => {
     >
       <div className="mx-auto w-full max-w-[1200px]">
         {/* Header */}
-        <motion.div
-          className="max-w-[760px]"
-          variants={container}
-          initial="hidden"
-          whileInView="visible"
-          viewport={viewport}
-        >
-          <motion.p
-            variants={rise}
-            className="text-[12px] font-medium uppercase tracking-[0.24em] text-white/35"
-          >
+        <div className="max-w-[760px]">
+          <p className="text-[12px] font-medium uppercase tracking-[0.24em] text-white/35">
             {selectedWork.eyebrow}
-          </motion.p>
-          <motion.h2
-            variants={rise}
-            className="mt-5 text-balance text-[clamp(42px,5vw,72px)] font-bold leading-none tracking-[-0.04em] text-foreground"
-          >
+          </p>
+          <h2 className="mt-5 text-balance text-[clamp(42px,5vw,72px)] font-bold leading-none tracking-[-0.04em] text-foreground">
             {selectedWork.title}
-          </motion.h2>
-          <motion.p
-            variants={rise}
+          </h2>
+          <p
             className="mt-[clamp(20px,2.4vw,32px)] max-w-[34rem] text-balance text-[18px] font-medium leading-[1.6] md:text-[20px]"
             style={{ color: "#A1A1AA" }}
           >
             {selectedWork.subtitle}
-          </motion.p>
-        </motion.div>
+          </p>
+        </div>
 
         {/* Controls */}
-        <motion.div
-          className="mt-[clamp(56px,7vw,96px)] flex items-center justify-between gap-6 border-t border-white/[0.07] pt-6"
-          initial={{ opacity: 0 }}
-          whileInView={{ opacity: 1 }}
-          viewport={viewport}
-          transition={{ duration: 0.6 }}
-        >
+        <div className="mt-[clamp(56px,7vw,96px)] flex items-center justify-between gap-6 border-t border-white/[0.07] pt-6">
           <div className="flex items-center gap-[clamp(14px,2vw,26px)]">
             <p className="flex items-baseline gap-1.5 text-[12px] font-medium tabular-nums tracking-[0.16em] text-white/40">
               <span className="text-white/80">
@@ -734,10 +615,9 @@ export const Projects = forwardRef<HTMLElement>((_, ref) => {
               direction="next"
               onClick={() => goTo(index + 1)}
               disabled={index === total - 1}
-              pulse={inView && !interacted}
             />
           </div>
-        </motion.div>
+        </div>
 
         {/* Stage */}
         <div
@@ -771,24 +651,15 @@ export const Projects = forwardRef<HTMLElement>((_, ref) => {
 
         {/* One-time onboarding hint. Zero height, so it never shifts layout. */}
         <div className="relative h-0" aria-hidden="true">
-          <motion.div
-            className="pointer-events-none absolute inset-x-0 top-5 flex justify-center"
-            initial={false}
-            animate={{
-              opacity: hintVisible ? 1 : 0,
-              y: reduced || hintVisible ? 0 : 6,
-            }}
-            transition={{
-              duration: reduced ? 0.2 : 0.6,
-              ease: [0.22, 1, 0.36, 1],
-            }}
-          >
-            <span className="inline-flex items-center gap-2.5 text-[11px] font-medium uppercase tracking-[0.28em] text-white/40">
-              <span aria-hidden="true">←</span>
-              Browse Projects
-              <span aria-hidden="true">→</span>
-            </span>
-          </motion.div>
+          {hintVisible && (
+            <div className="pointer-events-none absolute inset-x-0 top-5 flex justify-center">
+              <span className="inline-flex items-center gap-2.5 text-[11px] font-medium uppercase tracking-[0.28em] text-white/40">
+                <span aria-hidden="true">←</span>
+                Browse Projects
+                <span aria-hidden="true">→</span>
+              </span>
+            </div>
+          )}
         </div>
 
         <p className="sr-only" aria-live="polite">
