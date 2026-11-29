@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Logo } from "@/components/Logo";
 import { MaskedReveal } from "@/components/MaskedReveal";
+import { MobileNav } from "@/components/MobileNav";
 import { Navigation } from "@/components/Navigation";
 import { ResumeButton } from "@/components/ResumeButton";
 import { Background } from "@/components/Background";
@@ -160,13 +161,18 @@ export function Layout({ children, onReady }: LayoutProps) {
         initial={{ opacity: 0 }}
         animate={{ opacity: phase === "done" ? 1 : 0 }}
         transition={{ duration: reduced ? 0 : 0.6, ease: "easeOut" }}
-        className="fixed left-8 top-7 z-50"
+        className="fixed left-8 top-7 z-50 hidden md:block"
         style={{ pointerEvents: phase === "done" ? "auto" : "none" }}
       >
         <Logo onClick={handleLogoClick} />
       </motion.div>
 
       <Navigation
+        activeId={activeId}
+        onNavigate={handleNavigate}
+        show={phase === "done"}
+      />
+      <MobileNav
         activeId={activeId}
         onNavigate={handleNavigate}
         show={phase === "done"}

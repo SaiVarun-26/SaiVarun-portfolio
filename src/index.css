@@ -97,6 +97,14 @@
   100% { transform: translate(0, 0); }
 }
 
+/* Below `md` the fixed top bar replaces the side navigation, so anchor
+   targets stop clear of it (and of the notch) instead of underneath it. */
+@media (max-width: 767px) {
+  section[id] {
+    scroll-margin-top: calc(env(safe-area-inset-top) + 72px);
+  }
+}
+
 /* Respect users who prefer reduced motion: strip the ambient
    motion layers; component-level motion is handled in JS. */
 @media (prefers-reduced-motion: reduce) {

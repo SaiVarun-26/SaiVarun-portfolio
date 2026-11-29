@@ -41,7 +41,9 @@ export function Hero() {
       onPointerMove={handlePointerMove}
       // On md+ the side gutters leave room for the fixed left navigation
       // and scale with the screen, so the content block stays centred.
-      className="relative flex min-h-screen w-full items-center justify-center px-8 md:px-[clamp(140px,12vw,220px)]"
+      // Below md the section clears the fixed top bar and the home
+      // indicator, and uses svh so mobile browser chrome cannot crop it.
+      className="relative flex min-h-[100svh] w-full items-center justify-center px-6 pb-24 pt-[calc(env(safe-area-inset-top)+6rem)] md:min-h-screen md:px-[clamp(140px,12vw,220px)] md:py-0"
     >
       <div className="w-full">
         <motion.div

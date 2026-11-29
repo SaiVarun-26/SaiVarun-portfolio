@@ -24,7 +24,7 @@ export function ScrollIndicator({ show }: ScrollIndicatorProps) {
   return (
     <div
       aria-hidden="true"
-      className="fixed bottom-8 left-1/2 z-30 flex -translate-x-1/2 flex-col items-center gap-2"
+      className="fixed bottom-[calc(env(safe-area-inset-bottom)+2rem)] left-1/2 z-30 flex -translate-x-1/2 flex-col items-center gap-2"
     >
       <span
         className="text-[11px] font-medium uppercase tracking-[0.3em]"

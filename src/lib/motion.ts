@@ -33,6 +33,8 @@ export const spring = {
 export const ease = {
   // Apple-like standard ease for non-spring opacity fades.
   standard: [0.22, 1, 0.36, 1] as [number, number, number, number],
+  // The settle curve: quick to arrive, slow to finish, no overshoot.
+  settle: [0.22, 0.61, 0.36, 1] as [number, number, number, number],
 };
 
 /** Intro timeline, in milliseconds. */
