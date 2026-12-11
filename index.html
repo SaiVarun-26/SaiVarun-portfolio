@@ -19,6 +19,70 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:site" content="@_SaiVarun_" />
     <meta name="twitter:image" content="https://lovable.dev/opengraph-image-p98pqg.png" />
+
+    <!-- Structured data: Person, WebSite and ProfilePage -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Person",
+            "@id": "https://saivaruntej.vercel.app/#person",
+            "name": "Sai Varun Tej",
+            "alternateName": "SVT",
+            "url": "https://saivaruntej.vercel.app/",
+            "jobTitle": "Software Engineering Intern",
+            "email": "mailto:k.saivaruntej@gmail.com",
+            "description": "Sai Varun Tej is a B.Tech computer science student and software developer. He builds software with React, FastAPI and Flutter, and ships projects in full stack development, machine learning and data analysis.",
+            "knowsAbout": [
+              "Software Engineering",
+              "Full Stack Development",
+              "Machine Learning",
+              "Data Analysis",
+              "React",
+              "FastAPI",
+              "Flutter",
+              "PostgreSQL"
+            ],
+            "sameAs": [
+              "https://github.com/SaiVarun-26",
+              "https://www.linkedin.com/in/sai-varun-tej/"
+            ],
+            "alumniOf": {
+              "@type": "CollegeOrUniversity",
+              "name": "SRM Institute of Science and Technology"
+            }
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://saivaruntej.vercel.app/#website",
+            "url": "https://saivaruntej.vercel.app/",
+            "name": "Sai Varun Tej",
+            "alternateName": "SVT Portfolio",
+            "description": "The portfolio of Sai Varun Tej: projects, experience and a resume.",
+            "inLanguage": "en",
+            "publisher": { "@id": "https://saivaruntej.vercel.app/#person" }
+          },
+          {
+            "@type": "ProfilePage",
+            "@id": "https://saivaruntej.vercel.app/#profilepage",
+            "url": "https://saivaruntej.vercel.app/",
+            "name": "Sai Varun Tej",
+            "description": "Portfolio of Sai Varun Tej, a B.Tech student and software developer.",
+            "inLanguage": "en",
+            "isPartOf": { "@id": "https://saivaruntej.vercel.app/#website" },
+            "mainEntity": { "@id": "https://saivaruntej.vercel.app/#person" },
+            "about": { "@id": "https://saivaruntej.vercel.app/#person" },
+            "hasPart": {
+              "@type": "DigitalDocument",
+              "name": "Sai Varun Tej - Resume",
+              "encodingFormat": "application/pdf",
+              "url": "https://saivaruntej.vercel.app/resume.pdf"
+            }
+          }
+        ]
+      }
+    </script>
   </head>
 
   <body>
