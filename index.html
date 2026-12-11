@@ -21,13 +21,14 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
     <link rel="manifest" href="/site.webmanifest" />
 
-    <!-- Fonts -->
+    <!-- Fonts: only the weights the design uses, with font-display: swap -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap"
       rel="stylesheet"
     />
+
 
     <!-- Open Graph -->
     <meta property="og:type" content="website" />
@@ -131,6 +132,29 @@
 
   <body>
     <div id="root"></div>
+
+    <!-- Fallback for crawlers and visitors without JavaScript -->
+    <noscript>
+      <div style="max-width: 44rem; margin: 0 auto; padding: 2rem 1.5rem; color: #fff; background: #000; font-family: Inter, system-ui, sans-serif; line-height: 1.6">
+        <h1 style="font-size: 2rem; margin: 0 0 1rem">Sai Varun Tej</h1>
+        <p style="margin: 0 0 1rem">
+          Software developer and B.Tech computer science student. I build
+          products with React, FastAPI and Flutter, and I am currently a
+          software engineering intern at ATRIBS Global Technology.
+        </p>
+        <p style="margin: 0 0 1rem">
+          Projects: RideSync, Yathri, Brick Management System and a DNA storage
+          research paper.
+        </p>
+        <ul style="margin: 0; padding-left: 1.2rem">
+          <li><a style="color: #fff" href="https://github.com/SaiVarun-26">GitHub</a></li>
+          <li><a style="color: #fff" href="https://www.linkedin.com/in/sai-varun-tej/">LinkedIn</a></li>
+          <li><a style="color: #fff" href="/resume.pdf">Resume (PDF)</a></li>
+          <li><a style="color: #fff" href="mailto:k.saivaruntej@gmail.com">k.saivaruntej@gmail.com</a></li>
+        </ul>
+      </div>
+    </noscript>
+
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
