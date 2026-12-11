@@ -1,6 +1,35 @@
+import { useEffect } from "react";
 import { Link } from "react-router-dom";
 
+const PAGE_TITLE = "Page not found - Sai Varun Tej";
+
+/**
+ * The document is shared by every route, so the 404 route sets its own title
+ * and asks crawlers not to index it. Both are restored on unmount.
+ */
+function useNotFoundMetadata() {
+  useEffect(() => {
+    const previousTitle = document.title;
+    const robots = document.querySelector<HTMLMetaElement>('meta[name="robots"]');
+    const previousRobots = robots?.getAttribute("content") ?? null;
+    const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    const previousCanonical = canonical?.getAttribute("href") ?? null;
+
+    document.title = PAGE_TITLE;
+    robots?.setAttribute("content", "noindex, follow");
+    canonical?.remove();
+
+    return () => {
+      document.title = previousTitle;
+      if (robots && previousRobots !== null) robots.setAttribute("content", previousRobots);
+      if (canonical && previousCanonical) canonical.setAttribute("href", previousCanonical);
+    };
+  }, []);
+}
+
 const NotFound = () => {
+  useNotFoundMetadata();
+
   return (
     <main className="flex min-h-screen flex-col items-center justify-center bg-background px-8 text-center">
       <p
